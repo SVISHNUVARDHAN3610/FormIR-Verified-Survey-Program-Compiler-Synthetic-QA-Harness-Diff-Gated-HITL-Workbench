@@ -1,0 +1,257 @@
+{
+  "$defs": {
+    "AmbiguityAssertion": {
+      "additionalProperties": false,
+      "properties": {
+        "marker": {
+          "minLength": 1,
+          "title": "Marker",
+          "type": "string"
+        },
+        "message": {
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "interpretations": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "title": "Interpretations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "marker",
+        "message",
+        "interpretations"
+      ],
+      "title": "AmbiguityAssertion",
+      "type": "object"
+    },
+    "CellAssertion": {
+      "additionalProperties": false,
+      "properties": {
+        "question_id": {
+          "title": "Question Id",
+          "type": "string"
+        },
+        "cut_id": {
+          "default": "all",
+          "title": "Cut Id",
+          "type": "string"
+        },
+        "option_code": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Option Code"
+        },
+        "grid_row": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Grid Row"
+        },
+        "expected_count": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Count"
+        },
+        "expected_base": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Base"
+        },
+        "count_equals_base": {
+          "default": false,
+          "title": "Count Equals Base",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "question_id"
+      ],
+      "title": "CellAssertion",
+      "type": "object"
+    },
+    "GoldenExpected": {
+      "additionalProperties": false,
+      "properties": {
+        "outcome": {
+          "enum": [
+            "verified",
+            "quarantined"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "required_nodes": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Nodes",
+          "type": "array"
+        },
+        "required_diagnostics": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Diagnostics",
+          "type": "array"
+        },
+        "forbidden_diagnostics": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Forbidden Diagnostics",
+          "type": "array"
+        },
+        "invariants": {
+          "default": [],
+          "items": {
+            "enum": [
+              "conservation",
+              "no_unresolved_pipes",
+              "no_downstream_artifacts"
+            ],
+            "type": "string"
+          },
+          "title": "Invariants",
+          "type": "array"
+        },
+        "crosstab_assertions": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CellAssertion"
+          },
+          "title": "Crosstab Assertions",
+          "type": "array"
+        },
+        "ambiguity_assertions": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/AmbiguityAssertion"
+          },
+          "title": "Ambiguity Assertions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "outcome"
+      ],
+      "title": "GoldenExpected",
+      "type": "object"
+    },
+    "SimulationConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "n": {
+          "default": 1000,
+          "minimum": 1,
+          "title": "N",
+          "type": "integer"
+        },
+        "seed": {
+          "default": 42,
+          "title": "Seed",
+          "type": "integer"
+        }
+      },
+      "title": "SimulationConfig",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "id": {
+      "pattern": "^T[1-4]_[0-9]{2}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "tier": {
+      "maximum": 4,
+      "minimum": 1,
+      "title": "Tier",
+      "type": "integer"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "raw_spec": {
+      "minLength": 1,
+      "title": "Raw Spec",
+      "type": "string"
+    },
+    "reference_ir": {
+      "default": "",
+      "title": "Reference Ir",
+      "type": "string"
+    },
+    "expected": {
+      "$ref": "#/$defs/GoldenExpected"
+    },
+    "simulation": {
+      "$ref": "#/$defs/SimulationConfig",
+      "default": {
+        "n": 1000,
+        "seed": 42
+      }
+    }
+  },
+  "required": [
+    "id",
+    "tier",
+    "title",
+    "raw_spec",
+    "expected"
+  ],
+  "title": "GoldenCase",
+  "type": "object"
+}

@@ -1,0 +1,36 @@
+id: T2_08
+tier: 2
+title: "Required grid with a piped label"
+raw_spec: |
+  Q1 Which terminal is under review? Single answer. Code 1 East terminal.
+  Q2 Complete a required status grid. Row string code access is Access, and row string code seating is Seating. The single column is string code verified for Verified. Require one answer per row.
+  [PIPE] Q2 adds the terminal label from Q1 to the grid heading.
+reference_ir: |
+  survey "Required grid with a piped label" {
+    q Q1 single "Which terminal is under review?" { 1 "East terminal" }
+    q Q2 grid "Status for ${Q1.selected}" {
+      rows { "access" "Access" "seating" "Seating" }
+      columns { "verified" "Verified" }
+      required true
+    }
+  }
+expected:
+  outcome: verified
+  required_nodes: [Q1, Q2]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - question_id: Q2
+      cut_id: "all"
+      option_code: "verified"
+      grid_row: "access"
+      expected_count: 32
+      expected_base: 32
+    - question_id: Q2
+      cut_id: "all"
+      option_code: "verified"
+      grid_row: "seating"
+      expected_count: 32
+      expected_base: 32
+simulation:
+  seed: 42
+  n: 32

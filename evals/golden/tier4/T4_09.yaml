@@ -1,0 +1,24 @@
+id: T4_09
+tier: 4
+title: Reporting cohort split at an overlapping tenure boundary
+raw_spec: |
+  Q1. How many full months have you had your membership? Whole number from 0 to 36.
+  Q2. Rate the membership experience. Whole number from 1 to 5.
+  Banner Tenure cut New when Q1 is less than 6 months in the report mockup. The signed analysis plan includes members with exactly 6 months in New. Use one agreed definition.
+reference_ir: |
+  survey "Membership experience" {
+    q Q1 numeric(0..36) "How many full months have you had your membership?"
+    q Q2 numeric(1..5) "Rate the membership experience."
+    banner Tenure { cut New when Q1 < 6 }
+  }
+expected:
+  outcome: quarantined
+  required_nodes: [Q1, Q2, Tenure]
+  required_diagnostics: [H04_AMBIGUOUS]
+  invariants: [no_downstream_artifacts]
+  ambiguity_assertions:
+    - marker: 'Banner Tenure'
+      message: Two approved materials disagree about the exact six-month reporting boundary.
+      interpretations:
+        - Include tenures from zero through five full months in New.
+        - Include tenures from zero through six full months in New.

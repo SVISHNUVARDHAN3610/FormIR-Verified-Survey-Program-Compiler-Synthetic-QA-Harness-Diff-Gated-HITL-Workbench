@@ -1,0 +1,22 @@
+id: T4_10
+tier: 4
+title: Same response label assigned different source codes
+raw_spec: |
+  Q1. What is your main workspace? Choose one. The printed form lists 1 Home, 2 Office, 3 Shared studio. The programming worksheet lists 1 Home, 2 Shared studio, 3 Office. Neither mapping is marked obsolete.
+  Q2. How many days did you work there last week? Whole number from 0 to 7.
+reference_ir: |
+  survey "Workspace patterns" {
+    q Q1 single "What is your main workspace?" { 1 "Home" 2 "Office" 3 "Shared studio" }
+    q Q2 numeric(0..7) "How many days did you work there last week?"
+  }
+expected:
+  outcome: quarantined
+  required_nodes: [Q1, Q2]
+  required_diagnostics: [H04_AMBIGUOUS]
+  invariants: [no_downstream_artifacts]
+  ambiguity_assertions:
+    - marker: 'Q1. What is your main workspace?'
+      message: The two source materials assign different codes to Office and Shared studio.
+      interpretations:
+        - Use code 2 for Office and code 3 for Shared studio.
+        - Use code 2 for Shared studio and code 3 for Office.

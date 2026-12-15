@@ -1,0 +1,31 @@
+id: T1_09
+tier: 1
+title: "Fallback for skipped support channel"
+raw_spec: |
+  Q1 Did you contact support? Single answer. Code 1 Yes, code 2 No.
+  Q2 Which channel did you use? Single answer. Code 1 Phone, code 2 Email. Ask only when Q1 is 1.
+  Q3 Confirm no contact channel was collected. Single answer. Code 1 Confirmed. Ask only if Q2 was unanswered.
+reference_ir: |
+  survey "Fallback for skipped support channel" {
+    q Q1 single "Did you contact support?" { 1 "Yes" 2 "No" }
+    q Q2 single "Which channel did you use?" { 1 "Phone" 2 "Email" } show_if Q1 == 1
+    q Q3 single "Confirm no contact channel was collected" { 1 "Confirmed" } show_if not answered(Q2)
+  }
+expected:
+  outcome: verified
+  required_nodes: [Q1, Q2, Q3]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - question_id: Q1
+      cut_id: "all"
+      option_code: 2
+      grid_row: null
+      expected_base: 32
+    - question_id: Q3
+      cut_id: "all"
+      option_code: 1
+      grid_row: null
+      count_equals_base: true
+simulation:
+  seed: 42
+  n: 32

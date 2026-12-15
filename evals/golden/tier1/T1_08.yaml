@@ -1,0 +1,40 @@
+id: T1_08
+tier: 1
+title: "Two sequential event screeners"
+raw_spec: |
+  Q1 Are you a paid employee? Single answer. Code 1 Yes, code 2 No.
+  [TERMINATE] End the interview when Q1 is 2.
+  Q2 Do you work at the venue? Single answer. Code 1 Yes, code 2 No.
+  [TERMINATE] End the interview when Q2 is 2.
+  Q3 Show the approved employee instructions. Single answer. Code 1 Acknowledged.
+reference_ir: |
+  survey "Two sequential event screeners" {
+    q Q1 single "Are you a paid employee?" { 1 "Yes" 2 "No" }
+    terminate_if Q1 == 2
+    q Q2 single "Do you work at the venue?" { 1 "Yes" 2 "No" }
+    terminate_if Q2 == 2
+    q Q3 single "Approved employee instructions" { 1 "Acknowledged" }
+  }
+expected:
+  outcome: verified
+  required_nodes: [Q1, Q2, Q3]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - question_id: Q1
+      cut_id: "all"
+      option_code: 2
+      grid_row: null
+      expected_count: 0
+    - question_id: Q2
+      cut_id: "all"
+      option_code: 2
+      grid_row: null
+      expected_count: 0
+    - question_id: Q3
+      cut_id: "all"
+      option_code: 1
+      grid_row: null
+      count_equals_base: true
+simulation:
+  seed: 42
+  n: 32

@@ -1,0 +1,64 @@
+id: clean
+title: Grocery awareness and preference
+description: Verify an adult screener, a selected-brand mask, and a reporting cut.
+expected_status: verified
+source: |
+  Q1. Which age group are you in? Select one. 1 Under 18, 2 18–34, 3 35 or older.
+  [TERMINATE] End the interview when Q1 is 1.
+  Q2. Which grocery brands have you bought this month? Select one or two. 1 Orchard, 2 Harbor, 3 Meadow, 99 None of the above (exclusive).
+  Q3. Which of these would you buy again? Select one. Ask unless Q2 includes 99. Offer only the choices selected in Q2.
+  [PIPE] Append the labels selected in Q2 to the Q3 prompt.
+  Report a Younger Adult cut for respondents with Q1 code 2.
+responses:
+  decompose:
+    - nodes:
+        - id: age
+          kind: question
+          question_id: Q1
+          verbatim: "Q1. Which age group are you in? Select one. 1 Under 18, 2 18–34, 3 35 or older."
+        - id: screener
+          kind: terminate
+          verbatim: "[TERMINATE] End the interview when Q1 is 1."
+        - id: brands
+          kind: question
+          question_id: Q2
+          verbatim: "Q2. Which grocery brands have you bought this month? Select one or two. 1 Orchard, 2 Harbor, 3 Meadow, 99 None of the above (exclusive)."
+        - id: repeat
+          kind: question
+          question_id: Q3
+          verbatim: "Q3. Which of these would you buy again? Select one. Ask unless Q2 includes 99. Offer only the choices selected in Q2."
+        - id: repeat_prompt
+          kind: pipe
+          verbatim: "[PIPE] Append the labels selected in Q2 to the Q3 prompt."
+        - id: reporting
+          kind: banner
+          verbatim: "Report a Younger Adult cut for respondents with Q1 code 2."
+  compile:
+    - formir: |
+        survey "Grocery awareness and preference" {
+          q Q1 single "Which age group are you in?" {
+            1 "Under 18"
+            2 "18–34"
+            3 "35 or older"
+          }
+          terminate_if Q1 == 1
+          q Q2 multi(1, 2) "Which grocery brands have you bought this month?" {
+            1 "Orchard"
+            2 "Harbor"
+            3 "Meadow"
+            99 "None of the above" @exclusive
+          }
+          q Q3 single "Which of these would you buy again? ${Q2.selected}" {
+            options_from Q2.selected
+          } show_if not (Q2 contains 99)
+          banner Age {
+            cut YoungerAdult when Q1 == 2
+          }
+        }
+      node_anchors:
+        - {node_id: Q1, spec_node_id: age}
+        - {node_id: "terminate:1", spec_node_id: screener}
+        - {node_id: Q2, spec_node_id: brands}
+        - {node_id: Q3, spec_node_id: repeat}
+        - {node_id: Q3, spec_node_id: repeat_prompt}
+        - {node_id: Age, spec_node_id: reporting}

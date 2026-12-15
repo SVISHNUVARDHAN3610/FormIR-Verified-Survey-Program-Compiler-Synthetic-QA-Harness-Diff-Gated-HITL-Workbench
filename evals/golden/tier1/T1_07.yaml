@@ -1,0 +1,31 @@
+id: T1_07
+tier: 1
+title: "Visitor consent with string codes"
+raw_spec: |
+  Q1 What is your consent choice? Single answer. Use string code accept for Accept and string code decline for Decline.
+  [TERMINATE] End the interview if the respondent did not select accept at Q1.
+  Q2 Show the privacy statement. Single answer. Code 1 Acknowledged.
+reference_ir: |
+  survey "Visitor consent with string codes" {
+    q Q1 single "What is your consent choice?" { "accept" "Accept" "decline" "Decline" }
+    terminate_if Q1 != "accept"
+    q Q2 single "Privacy statement" { 1 "Acknowledged" }
+  }
+expected:
+  outcome: verified
+  required_nodes: [Q1, Q2]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - question_id: Q1
+      cut_id: "all"
+      option_code: "decline"
+      grid_row: null
+      expected_count: 0
+    - question_id: Q1
+      cut_id: "all"
+      option_code: "accept"
+      grid_row: null
+      count_equals_base: true
+simulation:
+  seed: 42
+  n: 32

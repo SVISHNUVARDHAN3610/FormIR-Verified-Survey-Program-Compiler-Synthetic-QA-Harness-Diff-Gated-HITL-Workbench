@@ -1,0 +1,23 @@
+id: T3_10
+tier: 3
+title: Grid row bases after report capacity is reached
+raw_spec: |
+  Q1. Confirm the audit is a scheduled visit. Select string code scheduled.
+  [QUOTA] Cap scheduled audits at 3 completed records and terminate when full.
+  Q2. Mark inspected categories. Require both rows: safety and access. Use string code inspected for each row.
+reference_ir: |
+  survey "Grid row bases after report capacity is reached" {
+    q Q1 single "Confirm the audit is a scheduled visit." { "scheduled" "Scheduled" }
+    quota AuditCap { match Q1 == "scheduled" target 3 on_full terminate }
+    q Q2 grid "Mark inspected categories." { rows { "safety" "Safety" "access" "Access" } columns { "inspected" "Inspected" } required true }
+  }
+expected:
+  outcome: verified
+  required_nodes: ["Q1","AuditCap","Q2"]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - {"question_id":"Q2","grid_row":"safety","option_code":"inspected","expected_count":3,"expected_base":3}
+    - {"question_id":"Q2","grid_row":"access","option_code":"inspected","expected_count":3,"expected_base":3}
+simulation:
+  seed: 42
+  n: 80

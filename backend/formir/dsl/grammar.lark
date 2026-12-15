@@ -1,0 +1,60 @@
+// FormIR v1. A question's guard follows its optional body.
+start: "survey" STRING "{" statement* "}"
+?statement: question | terminate | quota | loop | banner
+
+question: "q" IDENT question_type STRING question_body? guard?
+?question_type: "single"                                -> single_type
+              | "multi" "(" INT "," INT ")"             -> multi_type
+              | "numeric" "(" INT ".." INT ")"          -> numeric_type
+              | "grid"                                  -> grid_type
+question_body: "{" question_member* "}"
+?question_member: option | options_from | grid_rows | grid_columns | grid_required
+option: code STRING exclusive?
+exclusive: "@exclusive"
+options_from: "options_from" selection
+grid_rows: "rows" "{" option+ "}"
+grid_columns: "columns" "{" option+ "}"
+grid_required: "required" boolean
+guard: "show_if" expr
+
+terminate: "terminate_if" expr
+quota: "quota" IDENT "{" "match" expr "target" INT "on_full" "terminate" "}"
+loop: "loop" IDENT "over" loop_source max_iter? "{" statement* "}" guard?
+?loop_source: "top" "(" INT "," selection ")"           -> bounded_source
+            | selection                                 -> direct_source
+max_iter: "max_iter" INT
+selection: IDENT "." "selected"
+banner: "banner" IDENT "{" cut+ "}"
+cut: "cut" IDENT "when" expr
+
+?expr: expr "or" conjunction                            -> either
+     | conjunction
+?conjunction: conjunction "and" unary                   -> both
+            | unary
+?unary: "not" unary                                      -> negate
+      | "(" expr ")"                                     -> grouped
+      | predicate
+?predicate: "answered" "(" IDENT ")"                    -> answered
+          | operand COMPARE operand                     -> compare
+          | operand "contains" operand                  -> contains
+          | operand "in" "[" [literal ("," literal)*] "]" -> in_list
+          | boolean                                      -> boolean_expression
+
+?operand: ref | literal
+ref: IDENT ("." ATTRIBUTE)?
+?literal: code | boolean
+?code: INT                                              -> int_value
+     | STRING                                           -> string_value
+?boolean: "true"                                        -> true_value
+        | "false"                                       -> false_value
+
+COMPARE: "==" | "!=" | ">=" | "<=" | ">" | "<"
+ATTRIBUTE: "selected" | "code" | "label"
+IDENT: /[A-Za-z_][A-Za-z_0-9]*/
+INT: /-?(0|[1-9][0-9]*)/
+STRING: /"(?:[^"\\\x00-\x1f]|\\(?:["\\\/bfnrt]|u[0-9a-fA-F]{4}))*"/
+COMMENT: /\#[^\n]*/
+
+%import common.WS
+%ignore WS
+%ignore COMMENT

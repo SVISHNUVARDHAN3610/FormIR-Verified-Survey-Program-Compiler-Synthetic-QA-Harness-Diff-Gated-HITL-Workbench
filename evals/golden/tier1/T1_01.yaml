@@ -1,0 +1,31 @@
+id: T1_01
+tier: 1
+title: "Adult registration screener"
+raw_spec: |
+  Q1 Age group. Single answer. Code 0 Under 18, code 1 18 or older.
+  [TERMINATE] End the interview immediately when the age group is 0.
+  Q2 Show the registration notice to eligible adults. Single answer. Code 1 Continue.
+reference_ir: |
+  survey "Adult registration screener" {
+    q Q1 single "Age group" { 0 "Under 18" 1 "18 or older" }
+    terminate_if Q1 == 0
+    q Q2 single "Registration notice" { 1 "Continue" }
+  }
+expected:
+  outcome: verified
+  required_nodes: [Q1, Q2]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - question_id: Q1
+      cut_id: "all"
+      option_code: 0
+      grid_row: null
+      expected_count: 0
+    - question_id: Q2
+      cut_id: "all"
+      option_code: 1
+      grid_row: null
+      count_equals_base: true
+simulation:
+  seed: 42
+  n: 32

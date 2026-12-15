@@ -1,0 +1,46 @@
+id: lint_repaired
+title: Product trial follow-up
+description: Repair one invalid option reference without changing the rest of the program.
+expected_status: verified
+source: |
+  Q1. Have you tried the sample? Select one. 1 No, 2 Yes.
+  Q2. How likely are you to buy the product? Enter an integer from 1 to 10. Ask only if Q1 is 2.
+  Q3. Where do you usually shop? Select one. 1 Online, 2 In store.
+responses:
+  decompose:
+    - nodes:
+        - id: tried
+          kind: question
+          question_id: Q1
+          verbatim: "Q1. Have you tried the sample? Select one. 1 No, 2 Yes."
+        - id: intent
+          kind: question
+          question_id: Q2
+          verbatim: "Q2. How likely are you to buy the product? Enter an integer from 1 to 10. Ask only if Q1 is 2."
+        - id: channel
+          kind: question
+          question_id: Q3
+          verbatim: "Q3. Where do you usually shop? Select one. 1 Online, 2 In store."
+  compile:
+    - formir: |
+        survey "Product trial follow-up" {
+          q Q1 single "Have you tried the sample?" {
+            1 "No"
+            2 "Yes"
+          }
+          q Q2 numeric(1..10) "How likely are you to buy the product?" show_if Q1 == 9
+          q Q3 single "Where do you usually shop?" {
+            1 "Online"
+            2 "In store"
+          }
+        }
+      node_anchors:
+        - {node_id: Q1, spec_node_id: tried}
+        - {node_id: Q2, spec_node_id: intent}
+        - {node_id: Q3, spec_node_id: channel}
+  repair:
+    - rationale: The Q2 source explicitly limits the follow-up to Q1 code 2.
+      operations:
+        - op: replace
+          target_id: Q2
+          replacement: q Q2 numeric(1..10) "How likely are you to buy the product?" show_if Q1 == 2

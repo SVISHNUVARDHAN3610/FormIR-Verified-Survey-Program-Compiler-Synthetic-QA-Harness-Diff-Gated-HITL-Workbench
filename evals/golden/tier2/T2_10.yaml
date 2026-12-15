@@ -1,0 +1,29 @@
+id: T2_10
+tier: 2
+title: "Loop item code guards a piped question"
+raw_spec: |
+  Q1 Select both lighting fixtures. Use string code desk for Desk light and string code wall for Wall light.
+  [LOOP] Iterate the first two selections from Q1 in option order.
+  Q2 Confirm the desk fixture inspection. Single answer. Code 1 Inspected. Ask only in the iteration whose fixture code is desk.
+  [PIPE] Q2 includes the current fixture label and the full selection labels from Q1.
+reference_ir: |
+  survey "Loop item code guards a piped question" {
+    q Q1 multi(2, 2) "Select both lighting fixtures" { "desk" "Desk light" "wall" "Wall light" }
+    loop fixture over top(2, Q1.selected) {
+      q Q2 single "Inspect ${fixture.label} from ${Q1.selected}" { 1 "Inspected" } show_if fixture.code == "desk"
+    }
+  }
+expected:
+  outcome: verified
+  required_nodes: [Q1, Q2]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - question_id: Q2
+      cut_id: "all"
+      option_code: 1
+      grid_row: null
+      expected_count: 32
+      expected_base: 32
+simulation:
+  seed: 42
+  n: 32

@@ -1,0 +1,33 @@
+id: T1_05
+tier: 1
+title: "Paid membership renewal"
+raw_spec: |
+  Q1 Which membership did you hold? Single answer. Code 1 Paid, code 2 Free.
+  Q2 Did you renew it this year? Single answer. Code 1 Yes, code 2 No.
+  Q3 Confirm display of the paid renewal receipt. Single answer. Code 1 Displayed. Ask only when Q1 and Q2 both equal 1.
+  Banner Renewals: the cut PaidRenewed consists of respondents with code 1 at Q1 and code 1 at Q2.
+reference_ir: |
+  survey "Paid membership renewal" {
+    q Q1 single "Which membership did you hold?" { 1 "Paid" 2 "Free" }
+    q Q2 single "Did you renew it this year?" { 1 "Yes" 2 "No" }
+    q Q3 single "Confirm display of the paid renewal receipt" { 1 "Displayed" } show_if Q1 == 1 and Q2 == 1
+    banner Renewals { cut PaidRenewed when Q1 == 1 and Q2 == 1 }
+  }
+expected:
+  outcome: verified
+  required_nodes: [Q1, Q2, Q3]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - question_id: Q1
+      cut_id: "Renewals.PaidRenewed"
+      option_code: 2
+      grid_row: null
+      expected_count: 0
+    - question_id: Q3
+      cut_id: "Renewals.PaidRenewed"
+      option_code: 1
+      grid_row: null
+      count_equals_base: true
+simulation:
+  seed: 42
+  n: 32

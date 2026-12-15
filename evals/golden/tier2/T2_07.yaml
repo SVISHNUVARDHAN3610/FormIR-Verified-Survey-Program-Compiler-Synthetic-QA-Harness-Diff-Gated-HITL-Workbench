@@ -1,0 +1,34 @@
+id: T2_07
+tier: 2
+title: "Nested service and feature loops"
+raw_spec: |
+  Q1 Select both services. Code 1 Billing, code 2 Support.
+  Q2 Select both review features. Code 1 Clarity, code 2 Speed.
+  [LOOP] Loop over the first two selected services at Q1 in option order.
+  [LOOP] Within each service, loop over the first two selected features at Q2 in option order.
+  Q3 Record a numeric checklist completion value of 1 for each service and feature pair.
+  [PIPE] Q3 includes both current service and current feature labels in that order.
+reference_ir: |
+  survey "Nested service and feature loops" {
+    q Q1 multi(2, 2) "Select both services" { 1 "Billing" 2 "Support" }
+    q Q2 multi(2, 2) "Select both review features" { 1 "Clarity" 2 "Speed" }
+    loop service over top(2, Q1.selected) {
+      loop feature over top(2, Q2.selected) {
+        q Q3 numeric(1..1) "Checklist for ${service.label} and ${feature.label}"
+      }
+    }
+  }
+expected:
+  outcome: verified
+  required_nodes: [Q1, Q2, Q3]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - question_id: Q3
+      cut_id: "all"
+      option_code: 1
+      grid_row: null
+      expected_count: 128
+      expected_base: 128
+simulation:
+  seed: 42
+  n: 32

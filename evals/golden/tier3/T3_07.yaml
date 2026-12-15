@@ -1,0 +1,27 @@
+id: T3_07
+tier: 3
+title: Two product loop iterations per completed interview
+raw_spec: |
+  Q1. Confirm both products were received. Select exactly two. Code 1 Starter, code 2 Extended.
+  [QUOTA] Cap total completes at 5 and terminate when full.
+  [LOOP] Ask Q2 for the first two selected products from Q1.
+  Q2. Record a delivery acknowledgment. Select code 1 Received.
+  [PIPE] Include the current product label in the Q2 question.
+reference_ir: |
+  survey "Two product loop iterations per completed interview" {
+    q Q1 multi(2, 2) "Confirm both products were received." { 1 "Starter" 2 "Extended" }
+    quota Confirmations { match true target 5 on_full terminate }
+    loop item over top(2, Q1.selected) {
+      q Q2 single "Delivery acknowledgment for ${item.label}" { 1 "Received" }
+    }
+  }
+expected:
+  outcome: verified
+  required_nodes: ["Q1","Confirmations","Q2"]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - {"question_id":"Q1","option_code":1,"expected_count":5,"expected_base":5}
+    - {"question_id":"Q2","option_code":1,"expected_count":10,"expected_base":10}
+simulation:
+  seed: 42
+  n: 80

@@ -1,0 +1,23 @@
+id: T4_06
+tier: 4
+title: Follow-up menu includes or excludes prior selections
+raw_spec: |
+  Q1. Which support channels did you use? Pick one or two. 1 Chat, 2 Phone, 3 Email.
+  Q2. Which channel would you pick next time? Choose one.
+  [PIPE] Limit the Q2 menu to the Q1 channels. One worksheet says keep the channels selected in Q1. An unreconciled footnote says keep only channels not selected in Q1.
+reference_ir: |
+  survey "Support channels" {
+    q Q1 multi(1, 2) "Which support channels did you use?" { 1 "Chat" 2 "Phone" 3 "Email" }
+    q Q2 single "Which channel would you pick next time?" { options_from Q1.selected }
+  }
+expected:
+  outcome: quarantined
+  required_nodes: [Q1, Q2]
+  required_diagnostics: [H04_AMBIGUOUS]
+  invariants: [no_downstream_artifacts]
+  ambiguity_assertions:
+    - marker: '[PIPE]'
+      message: The source disagreements invert the eligible options in Q2.
+      interpretations:
+        - Show only channels the respondent used.
+        - Show only channels the respondent did not use.

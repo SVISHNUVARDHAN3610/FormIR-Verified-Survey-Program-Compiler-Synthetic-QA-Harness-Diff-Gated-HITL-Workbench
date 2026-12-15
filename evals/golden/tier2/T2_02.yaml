@@ -1,0 +1,38 @@
+id: T2_02
+tier: 2
+title: "Echo two selected workshop topics"
+raw_spec: |
+  Q1 Select exactly two workshop topics. Code 1 Water, code 2 Soil.
+  Q2 Confirm the displayed workshop topics. Single answer. Code 1 Confirmed.
+  [PIPE] Q2 displays both labels selected at Q1 after Confirm your topics.
+reference_ir: |
+  survey "Echo two selected workshop topics" {
+    q Q1 multi(2, 2) "Select exactly two workshop topics" { 1 "Water" 2 "Soil" }
+    q Q2 single "Confirm your topics: ${Q1.selected}" { 1 "Confirmed" }
+  }
+expected:
+  outcome: verified
+  required_nodes: [Q1, Q2]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - question_id: Q1
+      cut_id: "all"
+      option_code: 1
+      grid_row: null
+      expected_count: 32
+      expected_base: 32
+    - question_id: Q1
+      cut_id: "all"
+      option_code: 2
+      grid_row: null
+      expected_count: 32
+      expected_base: 32
+    - question_id: Q2
+      cut_id: "all"
+      option_code: 1
+      grid_row: null
+      expected_count: 32
+      expected_base: 32
+simulation:
+  seed: 42
+  n: 32

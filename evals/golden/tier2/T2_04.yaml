@@ -1,0 +1,31 @@
+id: T2_04
+tier: 2
+title: "Exclude an exclusive none response from a mask"
+raw_spec: |
+  Q1 Which rewards should appear? Select one or two. Code 1 Points, code 2 Vouchers, code 99 None of the above. Code 99 is exclusive.
+  Q2 Which displayed reward should be activated? Single answer. Skip when Q1 includes 99.
+  [PIPE] Q2 takes its available options from the options selected at Q1.
+reference_ir: |
+  survey "Exclude an exclusive none response from a mask" {
+    q Q1 multi(1, 2) "Which rewards should appear?" { 1 "Points" 2 "Vouchers" 99 "None of the above" @exclusive }
+    q Q2 single "Which displayed reward should be activated?" { options_from Q1.selected } show_if not (Q1 contains 99)
+  }
+expected:
+  outcome: verified
+  required_nodes: [Q1, Q2]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - question_id: Q1
+      cut_id: "all"
+      option_code: 99
+      grid_row: null
+      expected_base: 32
+    - question_id: Q2
+      cut_id: "all"
+      option_code: 99
+      grid_row: null
+      expected_count: 0
+      expected_base: 0
+simulation:
+  seed: 42
+  n: 32

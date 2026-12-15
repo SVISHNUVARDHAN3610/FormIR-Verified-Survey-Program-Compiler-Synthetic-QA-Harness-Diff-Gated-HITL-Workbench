@@ -1,0 +1,27 @@
+id: T3_02
+tier: 3
+title: Adult quota after eligibility screening
+raw_spec: |
+  Q1. Select your eligibility status. Code 1 Under 18, code 2 Adult.
+  [TERMINATE] End when Q1 is 1.
+  [QUOTA] Cap adults at 8 completed interviews and terminate when full.
+  Q2. Confirm you have read the study details. Code 1 Confirmed.
+  Banner Age. Adult cut when Q1 is 2.
+reference_ir: |
+  survey "Adult quota after eligibility screening" {
+    q Q1 single "Select your eligibility status." { 1 "Under 18" 2 "Adult" }
+    terminate_if Q1 == 1
+    quota AdultCap { match Q1 == 2 target 8 on_full terminate }
+    q Q2 single "Confirm you have read the study details." { 1 "Confirmed" }
+    banner Age { cut Adult when Q1 == 2 }
+  }
+expected:
+  outcome: verified
+  required_nodes: ["Q1","AdultCap","Q2","Age"]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - {"question_id":"Q1","option_code":1,"expected_count":0,"expected_base":8}
+    - {"question_id":"Q2","cut_id":"Age.Adult","option_code":1,"expected_count":8,"expected_base":8}
+simulation:
+  seed: 42
+  n: 80

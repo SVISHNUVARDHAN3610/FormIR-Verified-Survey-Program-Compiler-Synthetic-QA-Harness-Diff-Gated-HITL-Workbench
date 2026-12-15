@@ -1,0 +1,37 @@
+id: T2_09
+tier: 2
+title: "Optional grid rows inside a branch loop"
+raw_spec: |
+  Q1 Select the two branches in this review. Code 1 Wharf, code 2 Park.
+  [LOOP] Repeat the grid once per branch among the first two selected at Q1.
+  Q2 Grid with row code 1 Signage and row code 2 Seating, and one column code 1 Observed. Both rows are optional. Count only answered rows in each row's base.
+  [PIPE] Q2 labels the grid with the current branch.
+reference_ir: |
+  survey "Optional grid rows inside a branch loop" {
+    q Q1 multi(2, 2) "Select the two branches in this review" { 1 "Wharf" 2 "Park" }
+    loop branch over top(2, Q1.selected) {
+      q Q2 grid "Facilities at ${branch.label}" {
+        rows { 1 "Signage" 2 "Seating" }
+        columns { 1 "Observed" }
+        required false
+      }
+    }
+  }
+expected:
+  outcome: verified
+  required_nodes: [Q1, Q2]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - question_id: Q2
+      cut_id: "all"
+      option_code: 1
+      grid_row: 1
+      count_equals_base: true
+    - question_id: Q2
+      cut_id: "all"
+      option_code: 1
+      grid_row: 2
+      count_equals_base: true
+simulation:
+  seed: 42
+  n: 32

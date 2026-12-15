@@ -1,0 +1,22 @@
+id: T3_01
+tier: 3
+title: Panel capacity before a long follow-up
+raw_spec: |
+  Q1. Confirm you are participating in the panel. Select one. Code 1 Confirmed.
+  [QUOTA] Cap all confirmed completes at 10 and terminate when full.
+  Q2. Enter the fixed stimulus index 3.
+reference_ir: |
+  survey "Panel capacity before a long follow-up" {
+    q Q1 single "Confirm you are participating in the panel." { 1 "Confirmed" }
+    quota Capacity { match Q1 == 1 target 10 on_full terminate }
+    q Q2 numeric(3..3) "Enter the fixed stimulus index."
+  }
+expected:
+  outcome: verified
+  required_nodes: ["Q1","Capacity","Q2"]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - {"question_id":"Q2","option_code":3,"expected_count":10,"expected_base":10}
+simulation:
+  seed: 42
+  n: 80
