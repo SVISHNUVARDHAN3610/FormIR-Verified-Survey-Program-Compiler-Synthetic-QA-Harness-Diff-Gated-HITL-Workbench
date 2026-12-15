@@ -17,7 +17,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r backend/requirements.lock
-          pip install --no-deps --no-build-isolation ./backend
+          pip install --no-deps ./backend
       - name: Run offline backend test suite
         run: pytest backend/tests -q
       - name: Run offline evaluation dry-run
@@ -42,7 +42,9 @@ jobs:
       - name: Install backend for E2E API server
         run: |
           pip install -r backend/requirements.lock
-          pip install --no-deps --no-build-isolation ./backend
+          pip install --no-deps ./backend
+      - name: Publish offline evaluation dry-run for E2E dashboard
+        run: python scripts/run_evals.py --dry-run
       - name: Install frontend dependencies and Playwright Chromium
         working-directory: frontend
         run: |

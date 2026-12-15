@@ -57,7 +57,7 @@ The DSL parser, linter, Z3 solver, and synthetic VM (`backend/formir/dsl`, `lint
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r backend\requirements.lock
-pip install --no-deps --no-build-isolation -e .\backend
+pip install --no-deps -e .\backend
 ```
 
 **macOS / Linux:**
@@ -66,7 +66,7 @@ pip install --no-deps --no-build-isolation -e .\backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r backend/requirements.lock
-pip install --no-deps --no-build-isolation -e ./backend
+pip install --no-deps -e ./backend
 ```
 
 ### 2. Frontend

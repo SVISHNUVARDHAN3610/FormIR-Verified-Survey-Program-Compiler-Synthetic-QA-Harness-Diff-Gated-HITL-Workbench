@@ -21,7 +21,7 @@ COPY evals/results/.gitkeep /app/evals/results/.gitkeep
 COPY evals/skill_patches/.gitkeep /app/evals/skill_patches/.gitkeep
 COPY scripts /app/scripts
 
-RUN pip install --no-cache-dir --no-deps --no-build-isolation /app/backend \
+RUN pip install --no-cache-dir --no-deps /app/backend \
     && groupadd --system formir \
     && useradd --system --gid formir --create-home formir \
     && mkdir -p /var/lib/formir/data /var/lib/formir/traces /var/lib/formir/evals/regressions /var/lib/formir/evals/skill_patches \
