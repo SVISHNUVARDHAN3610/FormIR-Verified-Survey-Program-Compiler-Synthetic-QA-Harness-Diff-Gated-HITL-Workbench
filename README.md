@@ -283,3 +283,9 @@ npm run test:e2e
 - Live provider evaluation tables are empty until real `OpenAI` or `Anthropic` credentials are supplied; offline runs use deterministic fixtures (`mode: "fixture"`).
 - Authentic human judge calibration (`kappa` against `label_source: "human"`) reports `Unavailable` until human-scored labels are added to `evals/human_labels.jsonl`.
 - SQLite persistence targets a single backend instance (`numInstances: 1` in `render.yaml`).
+
+---
+
+## Contributing
+
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request for local setup instructions, architecture boundaries, schema/API type generation (`scripts/generate_schemas.py` and `scripts/generate_api_types.py`), evaluation/calibration rules, and the pre-PR verification checklist.
