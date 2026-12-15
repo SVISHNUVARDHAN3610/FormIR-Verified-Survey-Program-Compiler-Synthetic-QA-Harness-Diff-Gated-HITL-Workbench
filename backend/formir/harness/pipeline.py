@@ -144,6 +144,8 @@ def run_pipeline(
         demo = load_demo(source)
         source = demo.source
         provider = provider if provider is not None else demo.provider()
+    if input_kind != "formir":
+        source = source.replace("\r\n", "\n")
     if settings is None and (tracer is None or input_kind == "raw_spec" and provider is None):
         settings = load_settings()
     tracer = tracer if tracer is not None else tracer_for_settings(settings or Settings())

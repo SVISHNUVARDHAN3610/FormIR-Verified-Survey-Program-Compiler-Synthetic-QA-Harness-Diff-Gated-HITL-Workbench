@@ -113,17 +113,51 @@ def test_anchor_offsets_preserve_unicode_crlf_and_repeat_occurrences():
     source = "\r\n".join((question, question))
     provider = FixtureProvider({"decompose": [{"nodes": [
         {"id": "a", "kind": "question", "question_id": "Q1", "verbatim": question, "start_offset": 0},
-        {"id": "b", "kind": "question", "question_id": "Q1", "verbatim": question, "start_offset": len(question) + 2},
+        {"id": "b", "kind": "question", "question_id": "Q1", "verbatim": question, "start_offset": len(question) + 1},
     ]}]})
     spec = decompose(source, provider)
     assert gate_one(source, spec).status == "passed"
     assert [(node.span.line, node.span.col) for node in spec.nodes] == [(1, 1), (2, 1)]
-    assert spec.nodes[1].span.start_offset == len(question) + 2
+    assert spec.nodes[1].span.start_offset == len(question) + 1
+
+
+def test_decompose_recovers_wrong_model_start_offset_and_normalizes_crlf():
+    provider = fixture(nodes=[
+        {**NODES[0], "start_offset": 1},
+        {**NODES[1], "start_offset": 12},
+        {**NODES[2], "start_offset": 999},
+    ])
+    run = compile_offline(provider)
+    assert run.status == "verified"
+    assert run.gates[0].status == "passed"
+    assert run.spec_ast is not None
+    assert run.spec_ast.nodes[0].span.start_offset == 0
+
+    question = "Q1. Repeat prompt?"
+    crlf_multiline = f"{question}\r\n{question}\r\n{question}"
+    repeat_provider = FixtureProvider({"decompose": [{"nodes": [
+        {"id": "a", "kind": "question", "question_id": "Q1", "verbatim": question, "start_offset": 0},
+        {
+            "id": "b",
+            "kind": "question",
+            "question_id": "Q1",
+            "verbatim": f"{question}\n{question}",
+            "start_offset": len(question) + 3,
+        },
+    ]}]})
+    spec = decompose(crlf_multiline, repeat_provider)
+    assert gate_one(crlf_multiline, spec).status == "passed"
+    assert spec.nodes[1].span.start_offset == len(question) + 1
 
 
 def test_gate_one_rejects_incorrect_explicit_offsets():
-    provider = fixture(nodes=[{**NODES[0], "start_offset": 1}, *NODES[1:]])
-    run = compile_offline(provider)
+    def corrupt_span(spec):
+        first = spec.nodes[0]
+        bad_span = first.span.model_copy(update={"start_offset": 1, "end_offset": 1 + len(first.verbatim)})
+        return spec.model_copy(update={"nodes": (first.model_copy(update={"span": bad_span}), *spec.nodes[1:])})
+
+    provider = fixture()
+    run = compile_offline(provider, hooks=PipelineHooks(after_stage_1=corrupt_span))
     assert run.status == "quarantined" and run.proposal.blocked_gate == 1
     assert run.proposal.proposed_ir is None
     assert {"H01_SOURCE_MISSING", "H02_SOURCE_ANCHOR"} <= {item.code for item in run.diagnostics}
