@@ -40,6 +40,31 @@ def test_load_settings_respects_dotenv_and_process_precedence(tmp_path: Path, mo
     assert "invalid-and-sensitive" not in str(error.value)
 
 
+def test_load_settings_supports_openai_compatible_and_rejects_bad_base_url(tmp_path: Path, monkeypatch):
+    for var in ("LLM_PROVIDER", "LLM_MODEL", "LLM_BASE_URL", "LLM_API_KEY", "OPENAI_API_KEY"):
+        monkeypatch.delenv(var, raising=False)
+    env = tmp_path / "local.env"
+    env.write_text(
+        "LLM_PROVIDER=openai_compatible\n"
+        "LLM_MODEL=llama3.1\n"
+        "LLM_BASE_URL=http://127.0.0.1:11434/v1\n"
+        "LLM_API_KEY=compat-secret-token\n",
+        encoding="utf-8",
+    )
+    settings = load_settings(env)
+    assert settings.llm_provider == "openai_compatible"
+    assert settings.llm_model == "llama3.1"
+    assert settings.llm_base_url == "http://127.0.0.1:11434/v1"
+    assert settings.llm_api_key is not None
+    assert settings.llm_api_key.get_secret_value() == "compat-secret-token"
+    assert "compat-secret-token" not in repr(settings)
+
+    monkeypatch.setenv("LLM_BASE_URL", "ftp://sensitive-internal.invalid/v1")
+    with pytest.raises(ConfigurationError, match="Invalid FormIR") as error:
+        load_settings(env)
+    assert "sensitive-internal" not in str(error.value)
+
+
 def test_offline_jsonl_and_artifact_redact_configured_and_labeled_credentials(tmp_path):
     settings = Settings(openai_api_key=SecretStr("configured-test-key"))
     run = _run("Q1 Source configured-test-key and Bearer token-from-source")
