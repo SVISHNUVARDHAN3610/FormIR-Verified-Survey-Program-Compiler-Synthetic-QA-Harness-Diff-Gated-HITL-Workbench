@@ -28,6 +28,7 @@ def attach_ambiguities(
 
 
 def gate_one(source: str, spec: SpecAST) -> GateResult:
+    source = source.replace("\r\n", "\n")
     diagnostics = []
     locations = SourceLocations(source)
     if not any(node.kind == "question" for node in spec.nodes):
