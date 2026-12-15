@@ -1,0 +1,29 @@
+id: T1_06
+tier: 1
+title: "Canal ferry and bus notice"
+raw_spec: |
+  Q1 Which service did you use? Single answer. Code 1 Ferry, code 2 Bus, code 3 Cycle hire.
+  Q2 Confirm that you saw the printed transit notice. Single answer. Code 1 Saw notice. Ask when Q1 is 1 or Q1 is 2.
+reference_ir: |
+  survey "Canal ferry and bus notice" {
+    q Q1 single "Which service did you use?" { 1 "Ferry" 2 "Bus" 3 "Cycle hire" }
+    q Q2 single "Confirm that you saw the printed transit notice" { 1 "Saw notice" } show_if Q1 == 1 or Q1 == 2
+  }
+expected:
+  outcome: verified
+  required_nodes: [Q1, Q2]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - question_id: Q1
+      cut_id: "all"
+      option_code: 3
+      grid_row: null
+      expected_base: 32
+    - question_id: Q2
+      cut_id: "all"
+      option_code: 1
+      grid_row: null
+      count_equals_base: true
+simulation:
+  seed: 42
+  n: 32

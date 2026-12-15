@@ -1,0 +1,29 @@
+id: T1_02
+tier: 1
+title: "Owner follow-up"
+raw_spec: |
+  Q1 Do you own a bicycle? Single answer. Code 1 Yes, code 2 No.
+  Q2 Confirm that you are answering as a bicycle owner. Single answer. Code 1 Confirmed. Ask only when Q1 is 1.
+reference_ir: |
+  survey "Owner follow-up" {
+    q Q1 single "Do you own a bicycle?" { 1 "Yes" 2 "No" }
+    q Q2 single "Confirm that you are answering as a bicycle owner" { 1 "Confirmed" } show_if Q1 == 1
+  }
+expected:
+  outcome: verified
+  required_nodes: [Q1, Q2]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - question_id: Q1
+      cut_id: "all"
+      option_code: 1
+      grid_row: null
+      expected_base: 32
+    - question_id: Q2
+      cut_id: "all"
+      option_code: 1
+      grid_row: null
+      count_equals_base: true
+simulation:
+  seed: 42
+  n: 32

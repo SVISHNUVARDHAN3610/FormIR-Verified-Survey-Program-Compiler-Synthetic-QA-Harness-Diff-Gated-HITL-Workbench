@@ -1,0 +1,26 @@
+id: T4_08
+tier: 4
+title: None response included or removed from repeated follow-up
+raw_spec: |
+  Q1. Which employee benefits did you use this quarter? Select one or two. 1 Fitness credit, 2 Transit credit, 99 None of the above, exclusive.
+  [LOOP] Ask Q2 for up to two selected items in Q1. The programmed routing sheet excludes code 99. The sponsor's review notes explicitly include code 99 to collect a rating of having no benefits.
+  Q2. How satisfied are you with [item]? Whole number from 1 to 7.
+  [PIPE] Use the current item label in Q2.
+reference_ir: |
+  survey "Benefit usage" {
+    q Q1 multi(1, 2) "Which employee benefits did you use this quarter?" { 1 "Fitness credit" 2 "Transit credit" 99 "None of the above" @exclusive }
+    loop item over top(2, Q1.selected) {
+      q Q2 numeric(1..7) "How satisfied are you with ${item.label}?"
+    } show_if not (Q1 contains 99)
+  }
+expected:
+  outcome: quarantined
+  required_nodes: [Q1, Q2]
+  required_diagnostics: [H04_AMBIGUOUS]
+  invariants: [no_downstream_artifacts]
+  ambiguity_assertions:
+    - marker: '[LOOP]'
+      message: The source conflicts on whether to rate an exclusive none response.
+      interpretations:
+        - Skip the rating loop when code 99 is selected.
+        - Ask one rating about the none response when code 99 is selected.

@@ -1,0 +1,12 @@
+schema_version: 1
+id: REG_002_quota_conflict
+replay: lint
+expected_diagnostic: E08_QUOTA_UNSAT
+evidence:
+  source: A youth quota is checked only after youths have been screened out.
+  formir: |
+    survey "Workshop follow-up" {
+      q Q1 single "Age band" { 1 "Youth" 2 "Adult" }
+      terminate_if Q1 == 1
+      quota Youth { match Q1 == 1 target 10 on_full terminate }
+    }

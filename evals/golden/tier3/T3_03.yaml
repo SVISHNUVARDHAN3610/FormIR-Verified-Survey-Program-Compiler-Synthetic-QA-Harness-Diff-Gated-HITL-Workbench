@@ -1,0 +1,28 @@
+id: T3_03
+tier: 3
+title: Independent device group quotas
+raw_spec: |
+  Q1. On which device did you open the survey? Code 1 Mobile, code 2 Desktop.
+  [QUOTA] Cap code 1 from Q1 at 5 completes. Terminate when full.
+  [QUOTA] Cap code 2 from Q1 at 7 completes. Terminate when full.
+  Q2. Use a fixed task index of 1.
+  Banner Device. Mobile cut for Q1 code 1, Desktop cut for Q1 code 2.
+reference_ir: |
+  survey "Independent device group quotas" {
+    q Q1 single "On which device did you open the survey?" { 1 "Mobile" 2 "Desktop" }
+    quota MobileCap { match Q1 == 1 target 5 on_full terminate }
+    quota DesktopCap { match Q1 == 2 target 7 on_full terminate }
+    q Q2 numeric(1..1) "Use the task index."
+    banner Device { cut Mobile when Q1 == 1 cut Desktop when Q1 == 2 }
+  }
+expected:
+  outcome: verified
+  required_nodes: ["Q1","MobileCap","DesktopCap","Q2","Device"]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - {"question_id":"Q2","option_code":1,"expected_count":12,"expected_base":12}
+    - {"question_id":"Q2","cut_id":"Device.Mobile","option_code":1,"expected_count":5,"expected_base":5}
+    - {"question_id":"Q2","cut_id":"Device.Desktop","option_code":1,"expected_count":7,"expected_base":7}
+simulation:
+  seed: 42
+  n: 80

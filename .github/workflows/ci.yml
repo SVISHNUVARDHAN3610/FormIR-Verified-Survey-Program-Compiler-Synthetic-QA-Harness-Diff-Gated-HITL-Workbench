@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "senapathi/*"]
+  pull_request:
+
+jobs:
+  backend-and-evals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.lock
+          pip install --no-deps -e ./backend
+      - name: Run offline backend test suite
+        run: pytest backend/tests -q
+      - name: Run offline evaluation dry-run
+        run: |
+          TMP_EVAL=$(mktemp -d)
+          python scripts/run_evals.py --dry-run --output "$TMP_EVAL"
+      - name: Run API smoke test
+        run: python scripts/smoke_test.py
+
+  frontend-and-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install backend for E2E API server
+        run: |
+          pip install -r backend/requirements.lock
+          pip install --no-deps -e ./backend
+      - name: Publish offline evaluation dry-run for E2E dashboard
+        run: python scripts/run_evals.py --dry-run
+      - name: Install frontend dependencies and Playwright Chromium
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Lint, typecheck, and build frontend
+        working-directory: frontend
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run build
+      - name: Run Playwright E2E smoke tests
+        working-directory: frontend
+        run: npm run test:e2e

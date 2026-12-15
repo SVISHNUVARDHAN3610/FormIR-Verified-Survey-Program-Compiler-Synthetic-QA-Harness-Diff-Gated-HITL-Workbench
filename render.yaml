@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: formir-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    numInstances: 1
+    healthCheckPath: /health
+    disk:
+      name: formir-state
+      mountPath: /var/lib/formir
+      sizeGB: 1
+    envVars:
+      - key: FORMIR_STATE_DIR
+        value: /var/lib/formir
+      - key: FORMIR_CORS_ORIGINS
+        sync: false
+      - key: LLM_PROVIDER
+        sync: false
+      - key: LLM_MODEL
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: LANGFUSE_PUBLIC_KEY
+        sync: false
+      - key: LANGFUSE_SECRET_KEY
+        sync: false
+      - key: LANGFUSE_HOST
+        sync: false

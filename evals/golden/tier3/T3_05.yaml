@@ -1,0 +1,25 @@
+id: T3_05
+tier: 3
+title: Reservations released for screened-out attempts
+raw_spec: |
+  Q1. Do you meet all product trial requirements? Code 1 No, code 2 Yes.
+  [QUOTA] Reserve up to 4 completed interviews from all entrants. Terminate if full.
+  [TERMINATE] End the interview when Q1 is 1.
+  Q2. Record the trial tracking code 7.
+reference_ir: |
+  survey "Reservations released for screened-out attempts" {
+    q Q1 single "Do you meet all product trial requirements?" { 1 "No" 2 "Yes" }
+    quota Reservations { match true target 4 on_full terminate }
+    terminate_if Q1 == 1
+    q Q2 numeric(7..7) "Record the trial tracking code."
+  }
+expected:
+  outcome: verified
+  required_nodes: ["Q1","Reservations","Q2"]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - {"question_id":"Q1","option_code":1,"expected_count":0,"expected_base":4}
+    - {"question_id":"Q2","option_code":7,"expected_count":4,"expected_base":4}
+simulation:
+  seed: 42
+  n: 80

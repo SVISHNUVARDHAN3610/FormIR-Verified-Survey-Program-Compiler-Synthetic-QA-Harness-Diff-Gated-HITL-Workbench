@@ -1,0 +1,23 @@
+id: T4_02
+tier: 4
+title: Single versus combined service labels in a rating prompt
+raw_spec: |
+  Q1. Which account services did you use? Select one or two. 1 Bill pay, 2 Transfers, 3 Alerts.
+  Q2. How easy was it to use [service] this month? Whole number from 1 to 5.
+  [PIPE] Replace [service] in Q2 with all service labels selected in Q1. An equally current instruction says to show only the first selected service label in Q2.
+reference_ir: |
+  survey "Account usability" {
+    q Q1 multi(1, 2) "Which account services did you use?" { 1 "Bill pay" 2 "Transfers" 3 "Alerts" }
+    q Q2 numeric(1..5) "How easy was it to use ${Q1.selected} this month?"
+  }
+expected:
+  outcome: quarantined
+  required_nodes: [Q1, Q2]
+  required_diagnostics: [H04_AMBIGUOUS]
+  invariants: [no_downstream_artifacts]
+  ambiguity_assertions:
+    - marker: '[PIPE]'
+      message: The instructions disagree on which service labels to insert when two services were selected.
+      interpretations:
+        - Ask one combined rating and include every selected label.
+        - Ask one rating displaying just the first selected label.

@@ -1,0 +1,26 @@
+id: T4_07
+tier: 4
+title: Exit survey or skip a product section
+raw_spec: |
+  Q1. Have you used the pilot app? Single answer. 1 Yes, 2 No.
+  [TERMINATE] For Q1 code 2, the routing table says end the interview. The interviewer note says skip Q2 and still ask Q3. The release packet shows no preferred rule.
+  Q2. Rate your experience with the app. Whole number from 1 to 5. Ask pilot users.
+  Q3. Rate your interest in future pilots. Whole number from 1 to 5.
+reference_ir: |
+  survey "Pilot feedback" {
+    q Q1 single "Have you used the pilot app?" { 1 "Yes" 2 "No" }
+    terminate_if Q1 == 2
+    q Q2 numeric(1..5) "Rate your experience with the app." show_if Q1 == 1
+    q Q3 numeric(1..5) "Rate your interest in future pilots."
+  }
+expected:
+  outcome: quarantined
+  required_nodes: [Q1, Q2, Q3]
+  required_diagnostics: [H04_AMBIGUOUS]
+  invariants: [no_downstream_artifacts]
+  ambiguity_assertions:
+    - marker: '[TERMINATE]'
+      message: The routing instructions disagree about whether non-users can complete.
+      interpretations:
+        - End the survey for non-users before Q2.
+        - Skip Q2 for non-users and let them complete Q3.

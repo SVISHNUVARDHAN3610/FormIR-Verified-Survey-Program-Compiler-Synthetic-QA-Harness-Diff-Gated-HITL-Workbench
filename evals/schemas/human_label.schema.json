@@ -1,0 +1,72 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "case_id": {
+      "title": "Case Id",
+      "type": "string"
+    },
+    "variant": {
+      "enum": [
+        "raw_llm",
+        "+skills",
+        "+lint_repair",
+        "+stage_gates"
+      ],
+      "title": "Variant",
+      "type": "string"
+    },
+    "dimension": {
+      "enum": [
+        "spec_fidelity",
+        "ambiguity_escalation",
+        "patch_minimality",
+        "numeric_grounding"
+      ],
+      "title": "Dimension",
+      "type": "string"
+    },
+    "score": {
+      "maximum": 5,
+      "minimum": 1,
+      "title": "Score",
+      "type": "integer"
+    },
+    "label_source": {
+      "enum": [
+        "human",
+        "synthetic_fixture"
+      ],
+      "title": "Label Source",
+      "type": "string"
+    },
+    "judge_fixture_score": {
+      "anyOf": [
+        {
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Judge Fixture Score"
+    }
+  },
+  "required": [
+    "case_id",
+    "variant",
+    "dimension",
+    "score",
+    "label_source"
+  ],
+  "title": "HumanLabel",
+  "type": "object"
+}

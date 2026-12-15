@@ -1,0 +1,26 @@
+id: T2_01
+tier: 2
+title: "Recall a single selected product"
+raw_spec: |
+  Q1 Which trial product did you receive? Single answer. Code 1 Sample kit.
+  Q2 Record whether the named product was reviewed. Single answer. Code 1 Reviewed.
+  [PIPE] Q2 inserts the label selected at Q1 after Review completed for.
+reference_ir: |
+  survey "Recall a single selected product" {
+    q Q1 single "Which trial product did you receive?" { 1 "Sample kit" }
+    q Q2 single "Review completed for ${Q1.selected}" { 1 "Reviewed" }
+  }
+expected:
+  outcome: verified
+  required_nodes: [Q1, Q2]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - question_id: Q2
+      cut_id: "all"
+      option_code: 1
+      grid_row: null
+      expected_count: 32
+      expected_base: 32
+simulation:
+  seed: 42
+  n: 32

@@ -1,0 +1,11 @@
+schema_version: 1
+id: REG_001_empty_pipe
+replay: lint
+expected_diagnostic: E05_PIPE_EMPTY_RISK
+evidence:
+  source: An optional services question feeds text into a question shown to every respondent.
+  formir: |
+    survey "Service receipt" {
+      q Q1 multi(0, 2) "Which services did you use?" { 1 "Drop-off" 2 "Repair" }
+      q Q2 numeric(1..5) "Rate your experience with ${Q1.selected}."
+    }

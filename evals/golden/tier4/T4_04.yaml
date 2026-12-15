@@ -1,0 +1,24 @@
+id: T4_04
+tier: 4
+title: Two active targets for frequent library users
+raw_spec: |
+  Q1. How often do you visit a public library? Single answer. 1 Weekly, 2 Monthly, 3 Less often.
+  [QUOTA] FrequentUsers matches Q1 code 1 and ends matching interviews after the cap. The active quote sets the cap at 20 completed respondents, while the active sampling sheet sets it at 25.
+  Q2. How many items did you check out last month? Whole number from 0 to 25.
+reference_ir: |
+  survey "Library use" {
+    q Q1 single "How often do you visit a public library?" { 1 "Weekly" 2 "Monthly" 3 "Less often" }
+    quota FrequentUsers { match Q1 == 1 target 20 on_full terminate }
+    q Q2 numeric(0..25) "How many items did you check out last month?"
+  }
+expected:
+  outcome: quarantined
+  required_nodes: [Q1, Q2, FrequentUsers]
+  required_diagnostics: [H04_AMBIGUOUS]
+  invariants: [no_downstream_artifacts]
+  ambiguity_assertions:
+    - marker: '[QUOTA]'
+      message: The weekly-visitor cap differs across approved source documents.
+      interpretations:
+        - Accept up to 20 weekly visitors.
+        - Accept up to 25 weekly visitors.

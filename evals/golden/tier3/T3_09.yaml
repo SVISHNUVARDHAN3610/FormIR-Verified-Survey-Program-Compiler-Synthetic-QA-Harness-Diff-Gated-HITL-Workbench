@@ -1,0 +1,26 @@
+id: T3_09
+tier: 3
+title: Overlapping reporting cuts retain separate bases
+raw_spec: |
+  Q1. Record the four visits observed this week. Use integer 4.
+  [QUOTA] Cap all completed visits records at 12 and terminate when full.
+  Q2. Select study status code 1 Recorded.
+  Banner Visits. Many cut for at least three visits and Few cut for at most four visits as recorded in Q1.
+reference_ir: |
+  survey "Overlapping reporting cuts retain separate bases" {
+    q Q1 numeric(4..4) "Record the four visits observed this week."
+    quota VisitCap { match true target 12 on_full terminate }
+    q Q2 single "Select study status." { 1 "Recorded" }
+    banner Visits { cut Many when Q1 >= 3 cut Few when Q1 <= 4 }
+  }
+expected:
+  outcome: verified
+  required_nodes: ["Q1","VisitCap","Q2","Visits"]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - {"question_id":"Q2","option_code":1,"expected_count":12,"expected_base":12}
+    - {"question_id":"Q2","cut_id":"Visits.Many","option_code":1,"expected_count":12,"expected_base":12}
+    - {"question_id":"Q2","cut_id":"Visits.Few","option_code":1,"expected_count":12,"expected_base":12}
+simulation:
+  seed: 42
+  n: 80

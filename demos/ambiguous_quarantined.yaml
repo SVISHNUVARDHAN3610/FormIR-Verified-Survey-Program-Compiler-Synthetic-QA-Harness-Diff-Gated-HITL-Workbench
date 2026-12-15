@@ -1,0 +1,63 @@
+id: ambiguous_quarantined
+title: Commuter travel quota
+description: Review a quota whose source leaves the intended commuter group unresolved.
+expected_status: quarantined
+source: |
+  Q1. Are you at least 18 years old? Select one. 1 No, 2 Yes.
+  [TERMINATE] End the interview when Q1 is 1.
+  Q2. How often do you commute to a work site? Select one. 1 Three or more days per week, 2 One or two days per week, 3 Never.
+  [QUOTA] Cap frequent commuters at 150 completed interviews. The field team defines frequent as at least one day a week. The brief uses three or more days. Terminate when this quota is full.
+  Q3. How satisfied are you with your usual travel options? Enter an integer from 1 to 5.
+responses:
+  decompose:
+    - nodes:
+        - id: age
+          kind: question
+          question_id: Q1
+          verbatim: "Q1. Are you at least 18 years old? Select one. 1 No, 2 Yes."
+        - id: screener
+          kind: terminate
+          verbatim: "[TERMINATE] End the interview when Q1 is 1."
+        - id: commuter
+          kind: question
+          question_id: Q2
+          verbatim: "Q2. How often do you commute to a work site? Select one. 1 Three or more days per week, 2 One or two days per week, 3 Never."
+        - id: quota
+          kind: quota
+          verbatim: "[QUOTA] Cap frequent commuters at 150 completed interviews. The field team defines frequent as at least one day a week. The brief uses three or more days. Terminate when this quota is full."
+        - id: rating
+          kind: question
+          question_id: Q3
+          verbatim: "Q3. How satisfied are you with your usual travel options? Enter an integer from 1 to 5."
+      ambiguities:
+        - node_id: quota
+          message: The brief and field team define frequent commuters differently.
+          interpretations:
+            - Cap only code 1 from Q2 at 150.
+            - Cap codes 1 and 2 from Q2 together at 150.
+  compile:
+    - formir: |
+        survey "Commuter travel quota" {
+          q Q1 single "Are you at least 18 years old?" {
+            1 "No"
+            2 "Yes"
+          }
+          terminate_if Q1 == 1
+          q Q2 single "How often do you commute to a work site?" {
+            1 "Three or more days per week"
+            2 "One or two days per week"
+            3 "Never"
+          }
+          quota FrequentCommuters {
+            match Q2 == 1
+            target 150
+            on_full terminate
+          }
+          q Q3 numeric(1..5) "How satisfied are you with your usual travel options?"
+        }
+      node_anchors:
+        - {node_id: Q1, spec_node_id: age}
+        - {node_id: "terminate:1", spec_node_id: screener}
+        - {node_id: Q2, spec_node_id: commuter}
+        - {node_id: FrequentCommuters, spec_node_id: quota}
+        - {node_id: Q3, spec_node_id: rating}

@@ -1,0 +1,29 @@
+id: T2_06
+tier: 2
+title: "Explicit iteration cap for devices"
+raw_spec: |
+  Q1 Select both installed devices. Code 1 Hub, code 2 Sensor.
+  [LOOP] Iterate the device options selected at Q1, with an explicit maximum of two iterations.
+  Q2 Record the calibration status for each device. Single answer. Code 1 Calibrated.
+  [PIPE] Q2 inserts the label of the current device after Calibration.
+reference_ir: |
+  survey "Explicit iteration cap for devices" {
+    q Q1 multi(2, 2) "Select both installed devices" { 1 "Hub" 2 "Sensor" }
+    loop device over Q1.selected max_iter 2 {
+      q Q2 single "Calibration for ${device.label}" { 1 "Calibrated" }
+    }
+  }
+expected:
+  outcome: verified
+  required_nodes: [Q1, Q2]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - question_id: Q2
+      cut_id: "all"
+      option_code: 1
+      grid_row: null
+      expected_count: 64
+      expected_base: 64
+simulation:
+  seed: 42
+  n: 32

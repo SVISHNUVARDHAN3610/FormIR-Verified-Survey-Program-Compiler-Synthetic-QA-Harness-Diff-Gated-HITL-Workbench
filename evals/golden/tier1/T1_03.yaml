@@ -1,0 +1,26 @@
+id: T1_03
+tier: 1
+title: "Numeric age threshold"
+raw_spec: |
+  Q1 Give your age in years, accepting whole numbers from 16 through 19 inclusive.
+  [TERMINATE] End the interview when the age at Q1 is less than 18.
+  Q2 Confirm that you are eligible for the adult advisory panel. Single answer. Code 1 Confirmed.
+reference_ir: |
+  survey "Numeric age threshold" {
+    q Q1 numeric(16..19) "Give your age in years"
+    terminate_if Q1 < 18
+    q Q2 single "Confirm adult advisory panel eligibility" { 1 "Confirmed" }
+  }
+expected:
+  outcome: verified
+  required_nodes: [Q1, Q2]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - question_id: Q2
+      cut_id: "all"
+      option_code: 1
+      grid_row: null
+      count_equals_base: true
+simulation:
+  seed: 42
+  n: 32

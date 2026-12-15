@@ -1,0 +1,31 @@
+id: T1_10
+tier: 1
+title: "Regional availability list"
+raw_spec: |
+  Q1 Which service area do you live in? Single answer. Code 1 North, code 2 South, code 3 Outside service area.
+  [TERMINATE] Continue only with codes 1 or 2 at Q1. End the interviews outside that list.
+  Q2 Confirm that your address is served. Single answer. Code 1 Confirmed.
+reference_ir: |
+  survey "Regional availability list" {
+    q Q1 single "Which service area do you live in?" { 1 "North" 2 "South" 3 "Outside service area" }
+    terminate_if not (Q1 in [1, 2])
+    q Q2 single "Confirm that your address is served" { 1 "Confirmed" }
+  }
+expected:
+  outcome: verified
+  required_nodes: [Q1, Q2]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - question_id: Q1
+      cut_id: "all"
+      option_code: 3
+      grid_row: null
+      expected_count: 0
+    - question_id: Q2
+      cut_id: "all"
+      option_code: 1
+      grid_row: null
+      count_equals_base: true
+simulation:
+  seed: 42
+  n: 32

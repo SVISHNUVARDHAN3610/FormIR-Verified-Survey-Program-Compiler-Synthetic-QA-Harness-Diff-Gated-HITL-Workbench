@@ -1,0 +1,26 @@
+id: T4_05
+tier: 4
+title: Intersection or union for a mobility quota
+raw_spec: |
+  Q1. Are you aged 65 or older? Single answer. 1 Yes, 2 No.
+  Q2. Do you hold a monthly transit pass? Single answer. 1 Yes, 2 No.
+  [QUOTA] Cap PriorityRiders at 30, ending matching interviews when full. The tracking sheet calls the cohort senior and pass holder, while the briefing says either senior or pass holder. Both sources are marked final.
+  Q3. How many rides did you take yesterday? Whole number from 0 to 12.
+reference_ir: |
+  survey "Mobility access" {
+    q Q1 single "Are you aged 65 or older?" { 1 "Yes" 2 "No" }
+    q Q2 single "Do you hold a monthly transit pass?" { 1 "Yes" 2 "No" }
+    quota PriorityRiders { match (Q1 == 1 and Q2 == 1) target 30 on_full terminate }
+    q Q3 numeric(0..12) "How many rides did you take yesterday?"
+  }
+expected:
+  outcome: quarantined
+  required_nodes: [Q1, Q2, Q3, PriorityRiders]
+  required_diagnostics: [H04_AMBIGUOUS]
+  invariants: [no_downstream_artifacts]
+  ambiguity_assertions:
+    - marker: '[QUOTA]'
+      message: The two forms give different set membership for PriorityRiders.
+      interpretations:
+        - Apply the cap to senior riders who also hold a transit pass.
+        - Apply the cap to all senior riders and all transit pass holders.

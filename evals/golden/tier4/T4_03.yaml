@@ -1,0 +1,26 @@
+id: T4_03
+tier: 4
+title: Conflicting repeat limits for delivery providers
+raw_spec: |
+  Q1. Which delivery providers have you used this year? Select up to three and at least one. 1 Local parcel, 2 City courier, 3 Locker pickup.
+  [LOOP] Repeat Q2 for up to the first two providers picked in Q1. A fieldwork order for the same version says repeat Q2 for up to the first three providers.
+  Q2. How satisfied were you with [provider]? Whole number from 1 to 10.
+  [PIPE] In Q2, insert the current delivery provider label.
+reference_ir: |
+  survey "Delivery providers" {
+    q Q1 multi(1, 3) "Which delivery providers have you used this year?" { 1 "Local parcel" 2 "City courier" 3 "Locker pickup" }
+    loop provider over top(2, Q1.selected) {
+      q Q2 numeric(1..10) "How satisfied were you with ${provider.label}?"
+    }
+  }
+expected:
+  outcome: quarantined
+  required_nodes: [Q1, Q2]
+  required_diagnostics: [H04_AMBIGUOUS]
+  invariants: [no_downstream_artifacts]
+  ambiguity_assertions:
+    - marker: '[LOOP]'
+      message: Two equally current documents specify different iteration limits.
+      interpretations:
+        - Cap Q2 at the first two selected providers.
+        - Cap Q2 at the first three selected providers.

@@ -1,0 +1,27 @@
+id: T3_06
+tier: 3
+title: Conditional service question with a conserved subgroup
+raw_spec: |
+  Q1. Which support channel did you use? Code 1 Phone, code 2 Chat.
+  [QUOTA] Cap phone users at 6 completes and terminate when full.
+  [QUOTA] Cap chat users at 14 completes and terminate when full.
+  Q2. Record callback routing code 9. Ask only if Q1 is 1.
+  Banner Support. Phone cut when Q1 is 1, Chat cut when Q1 is 2.
+reference_ir: |
+  survey "Conditional service question with a conserved subgroup" {
+    q Q1 single "Which support channel did you use?" { 1 "Phone" 2 "Chat" }
+    quota PhoneCap { match Q1 == 1 target 6 on_full terminate }
+    quota ChatCap { match Q1 == 2 target 14 on_full terminate }
+    q Q2 numeric(9..9) "Record callback routing code." show_if Q1 == 1
+    banner Support { cut Phone when Q1 == 1 cut Chat when Q1 == 2 }
+  }
+expected:
+  outcome: verified
+  required_nodes: ["Q1","PhoneCap","ChatCap","Q2","Support"]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - {"question_id":"Q2","option_code":9,"expected_count":6,"expected_base":6}
+    - {"question_id":"Q2","cut_id":"Support.Chat","option_code":9,"expected_count":0,"expected_base":0}
+simulation:
+  seed: 42
+  n: 80

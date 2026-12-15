@@ -1,0 +1,371 @@
+{
+  "$defs": {
+    "AblationRow": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "enum": [
+            "raw_llm",
+            "+skills",
+            "+lint_repair",
+            "+stage_gates"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "cases": {
+          "title": "Cases",
+          "type": "integer"
+        },
+        "metrics": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Rate"
+          },
+          "title": "Metrics",
+          "type": "object"
+        },
+        "mean_latency_ms": {
+          "title": "Mean Latency Ms",
+          "type": "number"
+        },
+        "tokens": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tokens"
+        }
+      },
+      "required": [
+        "name",
+        "cases",
+        "metrics",
+        "mean_latency_ms",
+        "tokens"
+      ],
+      "title": "AblationRow",
+      "type": "object"
+    },
+    "Agreement": {
+      "additionalProperties": false,
+      "properties": {
+        "pairs": {
+          "title": "Pairs",
+          "type": "integer"
+        },
+        "observed_agreement": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Observed Agreement"
+        },
+        "kappa": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Kappa"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "pairs",
+        "observed_agreement",
+        "kappa"
+      ],
+      "title": "Agreement",
+      "type": "object"
+    },
+    "CalibrationRow": {
+      "additionalProperties": false,
+      "properties": {
+        "dimension": {
+          "enum": [
+            "spec_fidelity",
+            "ambiguity_escalation",
+            "patch_minimality",
+            "numeric_grounding"
+          ],
+          "title": "Dimension",
+          "type": "string"
+        },
+        "human": {
+          "$ref": "#/$defs/Agreement"
+        },
+        "synthetic_fixture": {
+          "$ref": "#/$defs/Agreement"
+        }
+      },
+      "required": [
+        "dimension",
+        "human",
+        "synthetic_fixture"
+      ],
+      "title": "CalibrationRow",
+      "type": "object"
+    },
+    "CalibrationSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "dimensions": {
+          "items": {
+            "$ref": "#/$defs/CalibrationRow"
+          },
+          "title": "Dimensions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "dimensions"
+      ],
+      "title": "CalibrationSummary",
+      "type": "object"
+    },
+    "DatasetSimulation": {
+      "additionalProperties": false,
+      "properties": {
+        "seed": {
+          "title": "Seed",
+          "type": "integer"
+        },
+        "n": {
+          "title": "N",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "seed",
+        "n"
+      ],
+      "title": "DatasetSimulation",
+      "type": "object"
+    },
+    "EvalManifest": {
+      "additionalProperties": false,
+      "properties": {
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "finished_at": {
+          "title": "Finished At",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "fixture",
+            "live"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "judge_enabled": {
+          "title": "Judge Enabled",
+          "type": "boolean"
+        },
+        "dataset_sha256": {
+          "title": "Dataset Sha256",
+          "type": "string"
+        },
+        "skill_sha256": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Skill Sha256",
+          "type": "object"
+        },
+        "cases": {
+          "title": "Cases",
+          "type": "integer"
+        },
+        "simulations": {
+          "items": {
+            "$ref": "#/$defs/DatasetSimulation"
+          },
+          "title": "Simulations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "run_id",
+        "finished_at",
+        "mode",
+        "provider",
+        "model",
+        "judge_enabled",
+        "dataset_sha256",
+        "skill_sha256",
+        "cases",
+        "simulations"
+      ],
+      "title": "EvalManifest",
+      "type": "object"
+    },
+    "FaultRow": {
+      "additionalProperties": false,
+      "properties": {
+        "fault": {
+          "enum": [
+            "dropped_screener",
+            "wrong_option_code",
+            "empty_pipe",
+            "contradictory_quota"
+          ],
+          "title": "Fault",
+          "type": "string"
+        },
+        "repaired": {
+          "title": "Repaired",
+          "type": "integer"
+        },
+        "quarantined": {
+          "title": "Quarantined",
+          "type": "integer"
+        },
+        "escaped": {
+          "title": "Escaped",
+          "type": "integer"
+        },
+        "inconclusive": {
+          "title": "Inconclusive",
+          "type": "integer"
+        },
+        "inapplicable": {
+          "title": "Inapplicable",
+          "type": "integer"
+        },
+        "cecr": {
+          "$ref": "#/$defs/Rate"
+        }
+      },
+      "required": [
+        "fault",
+        "repaired",
+        "quarantined",
+        "escaped",
+        "inconclusive",
+        "inapplicable",
+        "cecr"
+      ],
+      "title": "FaultRow",
+      "type": "object"
+    },
+    "FaultSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "classes": {
+          "items": {
+            "$ref": "#/$defs/FaultRow"
+          },
+          "title": "Classes",
+          "type": "array"
+        },
+        "overall_cecr": {
+          "$ref": "#/$defs/Rate"
+        }
+      },
+      "required": [
+        "classes",
+        "overall_cecr"
+      ],
+      "title": "FaultSummary",
+      "type": "object"
+    },
+    "Rate": {
+      "additionalProperties": false,
+      "properties": {
+        "numerator": {
+          "title": "Numerator",
+          "type": "integer"
+        },
+        "denominator": {
+          "title": "Denominator",
+          "type": "integer"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "numerator",
+        "denominator",
+        "value"
+      ],
+      "title": "Rate",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "manifest": {
+      "$ref": "#/$defs/EvalManifest"
+    },
+    "ablations": {
+      "items": {
+        "$ref": "#/$defs/AblationRow"
+      },
+      "title": "Ablations",
+      "type": "array"
+    },
+    "fault_injection": {
+      "$ref": "#/$defs/FaultSummary"
+    },
+    "calibration": {
+      "$ref": "#/$defs/CalibrationSummary"
+    }
+  },
+  "required": [
+    "manifest",
+    "ablations",
+    "fault_injection",
+    "calibration"
+  ],
+  "title": "EvalReport",
+  "type": "object"
+}

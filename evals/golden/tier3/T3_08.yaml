@@ -1,0 +1,22 @@
+id: T3_08
+tier: 3
+title: Dynamic option eligibility after a quota
+raw_spec: |
+  Q1. Confirm your assigned pickup location. Select one. Code 1 Central.
+  [QUOTA] Cap participants from the Central pickup location at 10 completes and terminate when full.
+  Q2. Confirm the pickup location again. Select one and offer only the selected location from Q1.
+reference_ir: |
+  survey "Dynamic option eligibility after a quota" {
+    q Q1 single "Confirm your assigned pickup location." { 1 "Central" }
+    quota CentralPickup { match Q1 == 1 target 10 on_full terminate }
+    q Q2 single "Confirm the pickup location again." { options_from Q1.selected }
+  }
+expected:
+  outcome: verified
+  required_nodes: ["Q1","CentralPickup","Q2"]
+  invariants: [conservation, no_unresolved_pipes]
+  crosstab_assertions:
+    - {"question_id":"Q2","option_code":1,"expected_count":10,"expected_base":10}
+simulation:
+  seed: 42
+  n: 80
