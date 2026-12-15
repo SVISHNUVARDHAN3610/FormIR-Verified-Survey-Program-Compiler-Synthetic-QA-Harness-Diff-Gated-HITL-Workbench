@@ -6,6 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from pydantic import SecretStr
+
 from formir.config import Settings
 from formir.dsl.parser import parse
 from formir.harness.demos import list_demos, load_demo
@@ -14,7 +16,15 @@ from formir.harness.gates import gate_one
 from formir.harness.models import FindingClaim, RepairResponse, Replace, SpecDraft, SynthesisResponse
 from formir.harness.patcher import PatchScopeError, apply_patch
 from formir.harness.pipeline import PipelineHooks, PipelineOptions, run_pipeline
-from formir.harness.providers import AnthropicProvider, FixtureProvider, OpenAIProvider, ProviderError
+from formir.harness.providers import (
+    AnthropicProvider,
+    FixtureProvider,
+    OpenAICompatibleProvider,
+    OpenAIProvider,
+    ProviderError,
+    provider_available,
+    provider_for_settings,
+)
 from formir.harness.skills_loader import load_skills
 from formir.harness.stages.decompose import decompose
 from formir.harness.tracing import MemoryTracer, NullTracer
@@ -297,3 +307,118 @@ def test_provider_adapters_use_a_structured_response_and_hide_transport_errors(a
     with pytest.raises(ProviderError, match="structured generation failed") as caught:
         provider.generate("decompose", system="", payload={}, response_model=SpecDraft)
     assert "private" not in str(caught.value)
+
+
+def test_openai_compatible_provider_availability_and_factory(monkeypatch):
+    assert not provider_available(Settings(
+        llm_provider="openai_compatible",
+        llm_model="gpt-4o-mini",
+        llm_api_key=SecretStr("local"),
+    ))
+    assert not provider_available(Settings(
+        llm_provider="openai_compatible",
+        llm_model="llama3.1",
+        llm_base_url="http://127.0.0.1:11434/v1",
+    ))
+    assert provider_available(Settings(
+        llm_provider="openai_compatible",
+        llm_model="llama3.1",
+        llm_base_url="http://127.0.0.1:11434/v1",
+        llm_api_key=SecretStr("ollama"),
+    ))
+    assert provider_available(Settings(
+        llm_provider="openai_compatible",
+        llm_model="openrouter/auto",
+        llm_base_url="https://openrouter.ai/api/v1",
+        openai_api_key=SecretStr("sk-or-fallback"),
+    ))
+
+    init_calls = []
+
+    class FakeSDKClient:
+        def __init__(self, **kwargs):
+            init_calls.append(kwargs)
+
+    monkeypatch.setattr("openai.OpenAI", FakeSDKClient)
+    monkeypatch.setattr("anthropic.Anthropic", FakeSDKClient)
+
+    compat = provider_for_settings(Settings(
+        llm_provider="openai_compatible",
+        llm_model="llama3.1",
+        llm_base_url="http://127.0.0.1:11434/v1",
+        llm_api_key=SecretStr("local"),
+    ))
+    assert isinstance(compat, OpenAICompatibleProvider)
+    assert compat.name == "openai_compatible"
+    assert compat.mode == "live"
+    assert init_calls[-1]["base_url"] == "http://127.0.0.1:11434/v1"
+    assert init_calls[-1]["api_key"] == "local"
+
+    provider_for_settings(Settings(
+        llm_provider="openai",
+        llm_model="gpt-4.1",
+        llm_base_url="https://gateway.example/v1",
+        openai_api_key=SecretStr("sk-test"),
+    ))
+    assert init_calls[-1]["base_url"] == "https://gateway.example/v1"
+
+    provider_for_settings(Settings(
+        llm_provider="anthropic",
+        llm_model="claude-3-7-sonnet",
+        llm_base_url="https://anthropic-proxy.example",
+        anthropic_api_key=SecretStr("sk-ant-test"),
+    ))
+    assert init_calls[-1]["base_url"] == "https://anthropic-proxy.example"
+
+
+def test_openai_compatible_provider_parse_and_json_fallback_and_usage():
+    parse_calls = []
+    create_calls = []
+
+    def parse_ok(**kwargs):
+        parse_calls.append(kwargs)
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(parsed=SpecDraft(nodes=()), refusal=None, content=None))],
+            usage=SimpleNamespace(prompt_tokens=12, completion_tokens=8, total_tokens=20),
+        )
+
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(parse=parse_ok, create=None)))
+    provider = OpenAICompatibleProvider(client, "test-compat")
+    result = provider.generate("decompose", system="System prompt", payload={"source": RAW}, response_model=SpecDraft)
+    assert result == SpecDraft(nodes=())
+    assert parse_calls[0]["response_format"] is SpecDraft
+    assert parse_calls[0]["max_tokens"] == 8192
+    assert provider.usage == {"input_tokens": 12, "output_tokens": 8, "total_tokens": 20}
+
+    def parse_unsupported(**kwargs):
+        raise ValueError("json_schema response_format is unsupported")
+
+    def create_json(**kwargs):
+        create_calls.append(kwargs)
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content='{"nodes": []}'))],
+            usage=SimpleNamespace(prompt_tokens=15, completion_tokens=5, total_tokens=20),
+        )
+
+    fallback_client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(parse=parse_unsupported, create=create_json))
+    )
+    fallback_provider = OpenAICompatibleProvider(fallback_client, "ollama/llama3.1")
+    fallback_result = fallback_provider.generate(
+        "decompose", system="System prompt", payload={"source": RAW}, response_model=SpecDraft
+    )
+    assert fallback_result == SpecDraft(nodes=())
+    assert create_calls[0]["response_format"] == {"type": "json_object"}
+    assert "nodes" in create_calls[0]["messages"][0]["content"]
+    assert fallback_provider.usage == {"input_tokens": 15, "output_tokens": 5, "total_tokens": 20}
+
+    def create_fail(**kwargs):
+        raise RuntimeError("private compat transport error")
+
+    broken_client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(parse=parse_unsupported, create=create_fail))
+    )
+    broken_provider = OpenAICompatibleProvider(broken_client, "broken-compat")
+    with pytest.raises(ProviderError, match="structured generation failed") as caught:
+        broken_provider.generate("decompose", system="", payload={}, response_model=SpecDraft)
+    assert "private compat" not in str(caught.value)

@@ -17,7 +17,7 @@ from formir.paths import project_root
 
 LOGGER = logging.getLogger(__name__)
 _CREDENTIAL = re.compile(
-    r"(?i)(?:\b(?:ANTHROPIC_API_KEY|OPENAI_API_KEY|LANGFUSE_SECRET_KEY|"
+    r"(?i)(?:\b(?:ANTHROPIC_API_KEY|OPENAI_API_KEY|LLM_API_KEY|LANGFUSE_SECRET_KEY|"
     r"LANGFUSE_PUBLIC_KEY)\b\s*[=:]\s*['\"]?|\bBearer\s+)"
     r"(?P<value>[^\s'\"\x60,;}]+)"
 )
@@ -63,7 +63,7 @@ def _trace_key(trace_id: str) -> str:
 
 def _secrets(settings: Settings) -> tuple[str, ...]:
     entries = (
-        settings.openai_api_key, settings.anthropic_api_key,
+        settings.llm_api_key, settings.openai_api_key, settings.anthropic_api_key,
         settings.langfuse_public_key, settings.langfuse_secret_key,
     )
     return tuple(sorted(

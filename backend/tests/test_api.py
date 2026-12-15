@@ -92,6 +92,21 @@ def test_health_demos_and_secret_exclusion(tmp_path: Path) -> None:
         assert bad_count.status_code == 422
 
 
+def test_health_reports_openai_compatible_provider_and_excludes_secrets(tmp_path: Path) -> None:
+    secret_value = "compat-super-secret-value-98765"
+    settings = Settings(
+        llm_provider="openai_compatible",
+        llm_model="google/gemini-2.5-flash",
+        llm_base_url="https://openrouter.ai/api/v1",
+        llm_api_key=SecretStr(secret_value),
+    )
+    with _client(tmp_path, settings=settings) as client:
+        health = client.get("/health")
+        assert health.status_code == 200
+        assert health.json() == {"status": "ok", "storage": "ready", "provider_available": True}
+        assert secret_value not in health.text
+
+
 def test_direct_formir_compile_and_ordered_sse_stream(tmp_path: Path) -> None:
     source = """
     survey "Quick Check" {

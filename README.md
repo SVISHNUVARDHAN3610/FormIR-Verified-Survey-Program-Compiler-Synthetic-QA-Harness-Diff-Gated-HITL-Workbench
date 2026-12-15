@@ -103,8 +103,10 @@ Configuration is loaded from process environment variables with fallback to `loc
 
 | Variable | Purpose |
 |---|---|
-| `LLM_PROVIDER` | `openai` or `anthropic` for live free-text compilation |
+| `LLM_PROVIDER` | `openai`, `anthropic`, or `openai_compatible` for live free-text compilation |
 | `LLM_MODEL` | Model identifier for the configured provider |
+| `LLM_BASE_URL` | Base URL for `openai_compatible` (or optional custom gateway/proxy for `openai`/`anthropic`), starting with `http://` or `https://` |
+| `LLM_API_KEY` | API key for `openai_compatible` (falls back to `OPENAI_API_KEY`; use e.g. `local` or `ollama` for unauthenticated local servers) |
 | `OPENAI_API_KEY` | OpenAI API key (backend only) |
 | `ANTHROPIC_API_KEY` | Anthropic API key (backend only) |
 | `LANGFUSE_PUBLIC_KEY` | Optional Langfuse public key |
@@ -116,8 +118,30 @@ Configuration is loaded from process environment variables with fallback to `loc
 ### Offline vs. Live Modes
 
 - **Offline mode (no API keys required):** Direct `FormIR` compilation, the three deterministic demos (`clean`, `lint_repaired`, `ambiguous_quarantined`), CLI linting/formatting/simulation, SQLite HITL review/blast-radius verification, and `--dry-run` evaluations all run without network calls or provider credentials.
-- **Live mode:** Submitting free-text `raw_spec` questionnaires uses the configured `OpenAIProvider` or `AnthropicProvider` with strict Pydantic structured outputs. Missing credentials produce a sanitized configuration error (`H06_PROVIDER`) without exposing environment secrets.
+- **Live mode:** Submitting free-text `raw_spec` questionnaires uses `OpenAIProvider`, `AnthropicProvider`, or `OpenAICompatibleProvider` with strict Pydantic structured outputs (falling back to Chat Completions JSON mode when an OpenAI-compatible server rejects schema `response_format`). Missing credentials produce a sanitized configuration error (`H06_PROVIDER`) without exposing environment secrets.
 - **Observability:** When Langfuse credentials are configured, stage metadata is exported to Langfuse while source text and outputs remain local. Missing credentials or Langfuse export failures automatically fall back to redacted local JSONL artifacts under `traces/`.
+
+Example `openai_compatible` configurations in `local.env`:
+
+```env
+# OpenRouter
+LLM_PROVIDER=openai_compatible
+LLM_MODEL=anthropic/claude-3.5-sonnet
+LLM_BASE_URL=https://openrouter.ai/api/v1
+LLM_API_KEY=your-openrouter-key
+
+# Google Gemini (OpenAI-compatible endpoint)
+LLM_PROVIDER=openai_compatible
+LLM_MODEL=gemini-2.5-flash
+LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+LLM_API_KEY=your-gemini-api-key
+
+# Local Ollama
+LLM_PROVIDER=openai_compatible
+LLM_MODEL=llama3.1
+LLM_BASE_URL=http://127.0.0.1:11434/v1
+LLM_API_KEY=ollama
+```
 
 ---
 

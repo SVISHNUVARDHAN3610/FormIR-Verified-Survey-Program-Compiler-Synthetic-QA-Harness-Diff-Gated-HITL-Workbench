@@ -60,12 +60,41 @@ class FixtureProvider:
         return _validate(response(payload) if callable(response) else response, response_model)
 
 
+def _validate_json_text(text: str, response_model: type[T]) -> T:
+    cleaned = text.strip()
+    try:
+        data = json.loads(cleaned)
+    except ValueError:
+        if cleaned.startswith("```") and cleaned.endswith("```"):
+            lines = cleaned.splitlines()
+            if len(lines) >= 2:
+                cleaned = "\n".join(lines[1:-1]).strip()
+                try:
+                    data = json.loads(cleaned)
+                except ValueError:
+                    raise ProviderError("Provider returned an invalid structured response") from None
+            else:
+                raise ProviderError("Provider returned an invalid structured response") from None
+        else:
+            raise ProviderError("Provider returned an invalid structured response") from None
+    return _validate(data, response_model)
+
+
 def _usage(response: object, totals: dict[str, int]) -> None:
     usage = getattr(response, "usage", None)
-    for field in ("input_tokens", "output_tokens", "total_tokens"):
-        value = getattr(usage, field, None)
-        if type(value) is int:
-            totals[field] = totals.get(field, 0) + value
+    if usage is None:
+        return
+    mappings = (
+        ("input_tokens", ("input_tokens", "prompt_tokens")),
+        ("output_tokens", ("output_tokens", "completion_tokens")),
+        ("total_tokens", ("total_tokens",)),
+    )
+    for target, candidates in mappings:
+        for field in candidates:
+            value = getattr(usage, field, None)
+            if type(value) is int:
+                totals[target] = totals.get(target, 0) + value
+                break
 
 
 class OpenAIProvider:
@@ -96,6 +125,79 @@ class OpenAIProvider:
             raise ProviderError("OpenAI structured generation failed") from None
 
 
+class OpenAICompatibleProvider:
+    name = "openai_compatible"
+    mode: Literal["live"] = "live"
+
+    def __init__(self, client, model: str):
+        self.client = client
+        self.model = model
+        self.usage: dict[str, int] = {}
+
+    def generate(self, task: Task, *, system: str, payload: Payload, response_model: type[T]) -> T:
+        user_content = json.dumps(payload)
+        try:
+            response = self.client.chat.completions.parse(
+                model=self.model,
+                messages=[
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user_content},
+                ],
+                response_format=response_model,
+                max_tokens=8192,
+            )
+        except ProviderError:
+            raise
+        except Exception:
+            response = None
+
+        if response is not None:
+            _usage(response, self.usage)
+            choices = getattr(response, "choices", ()) or ()
+            if not choices:
+                raise ProviderError("OpenAI-compatible provider returned no choices")
+            message = choices[0].message
+            if getattr(message, "refusal", None):
+                raise ProviderError("OpenAI-compatible provider refused structured generation")
+            parsed = getattr(message, "parsed", None)
+            if parsed is not None:
+                return _validate(parsed, response_model)
+            content = getattr(message, "content", None)
+            if isinstance(content, str) and content.strip():
+                return _validate_json_text(content, response_model)
+            raise ProviderError("Provider returned an invalid structured response")
+
+        schema = json.dumps(response_model.model_json_schema(), indent=2)
+        fallback_system = (
+            f"{system}\n\n"
+            "Respond with a single valid JSON object matching this JSON Schema:\n"
+            f"{schema}"
+        )
+        try:
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {"role": "system", "content": fallback_system},
+                    {"role": "user", "content": user_content},
+                ],
+                response_format={"type": "json_object"},
+                max_tokens=8192,
+            )
+            _usage(response, self.usage)
+            choices = getattr(response, "choices", ()) or ()
+            if not choices:
+                raise ProviderError("OpenAI-compatible provider returned no choices")
+            message = choices[0].message
+            content = getattr(message, "content", None)
+            if not isinstance(content, str) or not content.strip():
+                raise ProviderError("Provider returned an invalid structured response")
+            return _validate_json_text(content, response_model)
+        except ProviderError:
+            raise
+        except Exception:
+            raise ProviderError("OpenAI-compatible structured generation failed") from None
+
+
 class AnthropicProvider:
     name = "anthropic"
     mode: Literal["live"] = "live"
@@ -123,27 +225,50 @@ class AnthropicProvider:
 
 
 def provider_available(settings: Settings) -> bool:
+    if not settings.llm_model:
+        return False
+    if settings.llm_provider == "openai_compatible":
+        if not settings.llm_base_url:
+            return False
+        key = settings.llm_api_key or settings.openai_api_key
+        return bool(key and key.get_secret_value())
     key = {
         "openai": settings.openai_api_key,
         "anthropic": settings.anthropic_api_key,
     }.get(settings.llm_provider)
-    return bool(settings.llm_model and key and key.get_secret_value())
+    return bool(key and key.get_secret_value())
 
 
 def provider_for_settings(settings: Settings) -> GenerationProvider:
     if not provider_available(settings):
         raise ProviderError("Configure LLM_PROVIDER, LLM_MODEL, and its API key for free-text compilation")
     try:
+        if settings.llm_provider == "openai_compatible":
+            from openai import OpenAI
+
+            secret = settings.llm_api_key or settings.openai_api_key
+            key = secret.get_secret_value()
+            return OpenAICompatibleProvider(
+                OpenAI(api_key=key, base_url=settings.llm_base_url, timeout=45, max_retries=1),
+                settings.llm_model,
+            )
+
         if settings.llm_provider == "openai":
             from openai import OpenAI
 
             key = settings.openai_api_key.get_secret_value()
-            return OpenAIProvider(OpenAI(api_key=key, timeout=45, max_retries=1), settings.llm_model)
+            kwargs = {"api_key": key, "timeout": 45, "max_retries": 1}
+            if settings.llm_base_url:
+                kwargs["base_url"] = settings.llm_base_url
+            return OpenAIProvider(OpenAI(**kwargs), settings.llm_model)
 
         from anthropic import Anthropic
 
         key = settings.anthropic_api_key.get_secret_value()
-        return AnthropicProvider(Anthropic(api_key=key, timeout=45, max_retries=1), settings.llm_model)
+        kwargs = {"api_key": key, "timeout": 45, "max_retries": 1}
+        if settings.llm_base_url:
+            kwargs["base_url"] = settings.llm_base_url
+        return AnthropicProvider(Anthropic(**kwargs), settings.llm_model)
     except ImportError:
         raise ProviderError("Install the FormIR live provider dependencies") from None
     except Exception:
